@@ -1,5 +1,46 @@
 # Session History
 
+### [2026-07-09 16:27:00] Removed Obsolete Webhook UI
+**Request:** "why is this still here ?" (Referring to Webhook Configuration in settings)
+**Actions Taken:**
+- Removed the manual "Webhook Configuration" section and "Setup Instructions" sidebar from `whatsapp-config.tsx` because embedded signup handles webhook subscription and Meta App creation automatically behind the scenes.
+
+### [2026-07-09 16:18:00] Reverted Local HTTPS
+**Request:** "stop and remove the experminatal https"
+**Actions Taken:**
+- Reverted `package.json` dev script back to `next dev` (removed `--experimental-https`) as `mkcert` failed to install on Windows.
+
+### [2026-07-09 16:10:00] Fixed Local Facebook SDK HTTPS Error
+**Request:** Fix console error `The method FB.login can no longer be called from http pages` blocking the local Facebook Login flow.
+**Actions Taken:**
+- Appended the `--experimental-https` flag to the `dev` script in `package.json`. This forces Next.js to spawn a local HTTPS proxy with a self-signed certificate, which satisfies the Facebook JS SDK's strict security requirements for `FB.login()`.
+
+### [2026-07-09 16:05:00] Executed Global Webhook SaaS Migration
+**Request:** Execute the approved multi-tenant webhook architecture migration code.
+**Actions Taken:**
+- **UI Cleanup:** Removed `verifyToken` and `pin` inputs and state from `src/components/settings/whatsapp-config.tsx`.
+- **Backend Config:** Removed `verify_token` and `pin` from the validation schema in `src/app/api/whatsapp/config/route.ts` and safely bypassed the Meta `/register` step for the SaaS embedded signup flow.
+- **Webhook Security:** Swapped the expensive database token lookup in `src/app/api/whatsapp/webhook/route.ts` (GET) with a rapid `$META_WEBHOOK_VERIFY_TOKEN` environment variable check.
+- **Error Isolation:** Wrapped the internal webhook processing loop (POST) in a `try/catch` block to guarantee a `200 OK` return to Meta, preventing one faulty tenant from breaking webhook deliveries for the entire SaaS platform.
+- **Database Migration:** Created `supabase/migrations/031_drop_verify_token.sql` to permanently drop the deprecated column.
+
+### [2026-07-09 16:00:18] Architecture Schema Comparison & SaaS Documentation Update
+**Request:** Use MCP server to check schemas, compare with current architecture, update the plan, and update DATA_MODELS.md.
+**Actions Taken:**
+- Used the `postgres` MCP server to query the local legacy database (Python/FastAPI `Meta` database).
+- Extracted and compared legacy schemas (`users`, `members`, `campaigns`) against the modern Next.js/Supabase multi-tenant schemas (`accounts`, `contacts`, `broadcasts`).
+- Generated an Architectural Schema Comparison & Migration Plan mapping the old flat structures to the robust Supabase RLS and custom fields system.
+- Appended the new Multi-Tenant SaaS Architecture to `.core/DATA_MODELS.md` under a timestamped header to preserve historical data structures in compliance with workspace rules.
+
+### [2026-07-09 14:45:00] OAuth Flow Implementation & Smart Selection
+**Request:** Implement Facebook OAuth flow to replace manual API keys and automate WABA and Phone Number discovery.
+**Actions Taken:**
+- Drafted Implementation Plan for the Facebook Login integration.
+- Built `/api/whatsapp/oauth` endpoint to exchange short-lived tokens for long-lived Meta Graph API tokens.
+- Implemented "Smart Selection" Graph API crawler in the `/oauth` route to loop through `Businesses -> WABAs -> Phone Numbers` and extract an array of available WhatsApp phone numbers attached to the user's account.
+- Replaced the manual Phone Number and WABA text inputs in `whatsapp-config.tsx` with a dynamic `FacebookLoginButton` component.
+- Built conditional routing in the frontend: auto-saving if 1 number is found, or displaying an inline modal if multiple numbers exist, routing the final selection into the existing `/api/whatsapp/config` POST endpoint.
+- Pushed the finished "Smart Selection" flow to the `-Brolier-360-SaaS` GitHub repository.
 ### [2026-07-09 12:55:00] Meta Tech Provider Q&A and Docker Setup
 **Request:** How to become a Tech Provider, n8n integration, Docker setup, and step-by-step guidance.
 **Actions Taken:**

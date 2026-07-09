@@ -12,6 +12,7 @@
 // ============================================================
 
 import { NextResponse } from "next/server";
+import { createClient } from "@supabase/supabase-js";
 
 import {
   requireRole,
@@ -102,7 +103,6 @@ export async function PATCH(request: Request) {
   }
 }
 
-import { createClient } from "@supabase/supabase-js";
 
 export async function DELETE() {
   try {
@@ -150,7 +150,7 @@ export async function DELETE() {
 
       if (files && files.length > 0) {
         // filter out `.emptyFolderPlaceholder` if needed, but remove() handles it
-        const filePaths = files.map((f) => `${folderPath}/${f.name}`);
+        const filePaths = files.map((f: { name: string }) => `${folderPath}/${f.name}`);
         await supabaseAdmin.storage.from(bucket).remove(filePaths);
       }
     }

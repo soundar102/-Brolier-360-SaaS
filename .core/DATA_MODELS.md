@@ -45,3 +45,24 @@ All database interactions are handled via SQLAlchemy ORM.
 
 ## External APIs
 - **Meta Graph API**: Interacted with via `app/services/meta_api.py` for dispatching messages, checking status, and managing media.
+
+### [2026-07-09 16:00:18] Multi-Tenant SaaS Architecture (Supabase / Next.js)
+
+The architecture has fully migrated from single-tenant Python/FastAPI to a Next.js/Supabase multi-tenant SaaS model.
+
+## Core Supabase Data Models
+
+### 1. Authentication & Accounts
+- `auth.users`: Global Supabase authentication (stores email & hashed password).
+- `accounts`: Represents a single company/tenant in the SaaS.
+- `account_members`: Association table mapping `auth.users` to `accounts` with roles (`owner`, `admin`, `member`). Enforces Row Level Security (RLS) tenant isolation.
+
+### 2. CRM (Contacts)
+- `contacts`: Central repository for all WhatsApp leads/customers, strictly scoped by `account_id`. Replaces legacy `members` table.
+- `custom_fields` & `contact_custom_fields`: Replaces hardcoded demographic columns, allowing each tenant to define dynamic CRM fields.
+
+### 3. Messaging Engine
+- `chat_messages`: Stores all inbound/outbound threaded conversation data. Scoped by `account_id` and `contact_id`. Replaces raw media URLs by linking to Supabase `chat-media` storage bucket.
+- `message_templates`: Stores Meta-approved templates synced globally via Graph API.
+- `broadcasts` & `broadcast_recipients`: Replaces legacy `campaigns`. Uses incremental Postgres triggers to automatically update batch status counts securely at the database level.
+- `whatsapp_config`: Connects a tenant's `account_id` to their assigned WhatsApp Phone Number ID (WABA). Note: The `verify_token` and `pin` have been deprecated in favor of a secure global SaaS environment variable (`META_WEBHOOK_VERIFY_TOKEN`).
