@@ -28,12 +28,19 @@ import {
   AccordionTrigger,
   AccordionContent,
 } from '@/components/ui/accordion';
+import { FacebookLoginButton } from './facebook-login-button';
 import type { WhatsAppConfig as WhatsAppConfigType } from '@/types';
 
 const MASKED_TOKEN = '••••••••••••••••';
 
 type ConnectionStatus = 'connected' | 'disconnected' | 'unknown';
 type ResetReason = 'token_corrupted' | 'meta_api_error' | null;
+type PhoneNumberPayload = {
+  phoneNumberId: string;
+  displayPhoneNumber: string;
+  verifiedName: string;
+  wabaId: string;
+};
 
 export function WhatsAppConfig() {
   const supabase = createClient();
@@ -53,6 +60,8 @@ export function WhatsAppConfig() {
   const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>('unknown');
   const [resetReason, setResetReason] = useState<ResetReason>(null);
   const [statusMessage, setStatusMessage] = useState<string>('');
+  const [selectablePhoneNumbers, setSelectablePhoneNumbers] = useState<PhoneNumberPayload[]>([]);
+  const [tempAccessToken, setTempAccessToken] = useState<string>('');
   // Guards against re-hydrating the form when the load effect below
   // re-runs for reasons unrelated to actually switching accounts —
   // e.g. Supabase's onAuthStateChange fires a token refresh (new
@@ -179,6 +188,88 @@ export function WhatsAppConfig() {
     loadedAccountIdRef.current = accountId;
     fetchConfig(accountId);
   }, [authLoading, profileLoading, user?.id, accountId, fetchConfig]);
+
+  async function handleOAuthToken(shortLivedToken: string) {
+    try {
+      setSaving(true);
+      const res = await fetch('/api/whatsapp/oauth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ short_lived_token: shortLivedToken }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast.error(data.error || 'Failed to exchange token');
+        setSaving(false);
+        return;
+      }
+      
+      const numbers: PhoneNumberPayload[] = data.phone_numbers || [];
+      const longLivedToken = data.access_token;
+      
+      if (numbers.length === 0) {
+        toast.error('No WhatsApp Phone Numbers found in your Meta account. Please add one first.');
+        setSaving(false);
+        return;
+      }
+      
+      if (numbers.length === 1) {
+        // Auto-save
+        await autoSaveConfig(numbers[0], longLivedToken);
+      } else {
+        // Show selection UI
+        setTempAccessToken(longLivedToken);
+        setSelectablePhoneNumbers(numbers);
+        setSaving(false);
+      }
+    } catch (err) {
+      console.error('OAuth error:', err);
+      toast.error('An error occurred during authentication.');
+      setSaving(false);
+    }
+  }
+
+  async function autoSaveConfig(selectedNumber: PhoneNumberPayload, token: string) {
+    try {
+      setSaving(true);
+      const payload: Record<string, unknown> = {
+        phone_number_id: selectedNumber.phoneNumberId,
+        waba_id: selectedNumber.wabaId,
+        verify_token: verifyToken.trim() || null,
+        pin: pin.trim() || null,
+        access_token: token,
+      };
+
+      const res = await fetch('/api/whatsapp/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        toast.error(data.error || 'Failed to save configuration');
+        return;
+      }
+      
+      setPhoneNumberId(selectedNumber.phoneNumberId);
+      setWabaId(selectedNumber.wabaId);
+      setAccessToken(token);
+      setTokenEdited(false);
+      setSelectablePhoneNumbers([]);
+      toast.success('Successfully linked and configured Meta account!');
+      
+      if (accountId) {
+        fetchConfig(accountId);
+      }
+    } catch (err) {
+      console.error('autoSaveConfig error:', err);
+      toast.error('An error occurred while saving the configuration.');
+    } finally {
+      setSaving(false);
+    }
+  }
 
   async function handleSave() {
     if (!phoneNumberId.trim()) {
@@ -567,56 +658,43 @@ export function WhatsAppConfig() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label className="text-muted-foreground">Phone Number ID</Label>
-              <Input
-                placeholder="e.g. 100234567890123"
-                value={phoneNumberId}
-                onChange={(e) => setPhoneNumberId(e.target.value)}
-                className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label className="text-muted-foreground">WhatsApp Business Account ID</Label>
-              <Input
-                placeholder="e.g. 100234567890456"
-                value={wabaId}
-                onChange={(e) => setWabaId(e.target.value)}
-                className="bg-muted border-border text-foreground placeholder:text-muted-foreground"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label className="text-muted-foreground">Permanent Access Token</Label>
-              <div className="relative">
-                <Input
-                  type={showToken ? 'text' : 'password'}
-                  placeholder="Enter your access token"
-                  value={accessToken}
-                  onChange={(e) => {
-                    setAccessToken(e.target.value);
-                    setTokenEdited(true);
-                  }}
-                  onFocus={() => {
-                    if (accessToken === MASKED_TOKEN) {
-                      setAccessToken('');
-                      setTokenEdited(true);
-                    }
-                  }}
-                  className="bg-muted border-border text-foreground placeholder:text-muted-foreground pr-10"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowToken(!showToken)}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  {showToken ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                </button>
-              </div>
-              {config && !tokenEdited && (
-                <p className="text-xs text-muted-foreground">
-                  Token is hidden for security. Re-enter it to update configuration.
-                </p>
+              <Label className="text-muted-foreground">Meta Authentication</Label>
+              {selectablePhoneNumbers.length > 0 ? (
+                <div className="space-y-4 p-4 border rounded-md bg-muted/50">
+                  <h4 className="font-medium text-sm">We found multiple numbers attached to your Meta account. Which one should Brolier 360 use?</h4>
+                  <div className="space-y-2">
+                    {selectablePhoneNumbers.map((phone) => (
+                      <div key={phone.phoneNumberId} className="flex items-center justify-between p-3 border rounded-md bg-background">
+                        <div>
+                          <p className="font-medium text-sm">{phone.verifiedName || 'WhatsApp Number'}</p>
+                          <p className="text-xs text-muted-foreground">{phone.displayPhoneNumber} (ID: {phone.phoneNumberId})</p>
+                        </div>
+                        <Button 
+                          type="button"
+                          size="sm" 
+                          onClick={() => autoSaveConfig(phone, tempAccessToken)}
+                          disabled={saving}
+                        >
+                          Select
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                  <Button type="button" variant="ghost" size="sm" onClick={() => setSelectablePhoneNumbers([])}>Cancel</Button>
+                </div>
+              ) : (
+                <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
+                  <FacebookLoginButton onTokenReceived={handleOAuthToken} disabled={saving} />
+                  <div className="text-sm font-medium">
+                    {config ? (
+                      <span className="text-emerald-500">
+                        ✅ Connected to {config.phone_number_id}
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground">No account linked</span>
+                    )}
+                  </div>
+                </div>
               )}
             </div>
 

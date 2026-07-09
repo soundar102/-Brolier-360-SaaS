@@ -80,11 +80,6 @@ interface WhatsAppWebhookEntry {
         status: string
         timestamp: string
         recipient_id: string
-        errors?: Array<{
-          code: number
-          title: string
-          message?: string
-        }>
       }>
     }
     field: string
@@ -359,11 +354,6 @@ async function handleStatusUpdate(status: {
   status: string
   timestamp: string
   recipient_id: string
-  errors?: Array<{
-    code: number
-    title: string
-    message?: string
-  }>
 }) {
   // 1) Mirror onto messages (legacy behavior) — Meta's status values
   //    already match the CHECK constraint on messages.status. No
@@ -407,9 +397,6 @@ async function handleStatusUpdate(status: {
     if (status.status === 'sent' && !('sent_at' in update)) update.sent_at = tsIso
     if (status.status === 'delivered') update.delivered_at = tsIso
     if (status.status === 'read') update.read_at = tsIso
-    if (status.status === 'failed' && status.errors && status.errors.length > 0) {
-      update.error_message = status.errors[0].message || status.errors[0].title || `Error code ${status.errors[0].code}`
-    }
 
     const { error: recUpdateErr } = await supabaseAdmin()
       .from('broadcast_recipients')
