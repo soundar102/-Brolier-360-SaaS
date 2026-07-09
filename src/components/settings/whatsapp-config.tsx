@@ -461,7 +461,7 @@ export function WhatsAppConfig() {
     <section className="animate-in fade-in-50 duration-200">
       <SettingsPanelHead
         title="WhatsApp connection"
-        description="Connect your Meta WhatsApp Business API. Credentials, webhook, and setup steps all live here."
+        description="Connect your Meta WhatsApp Business API to send and receive messages."
       />
       <div className="max-w-2xl">
       {/* Main config form */}
@@ -515,9 +515,9 @@ export function WhatsAppConfig() {
           </div>
           <AlertDescription className="text-muted-foreground">
             {connectionStatus === 'connected'
-              ? 'Your access token authenticates with Meta. See Registration status below for whether webhooks are actually wired.'
+              ? 'Your account is authenticated with Meta. See Registration status below to ensure it is ready to receive messages.'
               : statusMessage ||
-                'Configure your Meta API credentials below to connect your WhatsApp Business account.'}
+                'Link your WhatsApp Business account below to get started.'}
           </AlertDescription>
         </Alert>
 
@@ -582,15 +582,11 @@ export function WhatsAppConfig() {
                   <span className="text-red-300">
                     &quot;{lastRegistrationError}&quot;
                   </span>
-                  . Enter (or correct) the 2-step PIN below and click
-                  Save Configuration to retry.
+                  . Re-authenticate with Meta to try again.
                 </>
               ) : (
                 <>
-                  This number was saved before registration tracking
-                  existed, or registration was skipped. Enter the
-                  2-step PIN below and click Save Configuration to
-                  subscribe it.
+                  This number needs to be registered with Meta to receive messages. Click 'Verify with Meta' to register it.
                 </>
               )}
             </AlertDescription>
@@ -686,20 +682,7 @@ export function WhatsAppConfig() {
 
         {/* Action Buttons */}
         <div className="flex flex-wrap gap-3">
-          <Button
-            onClick={handleSave}
-            disabled={saving}
-            className="bg-primary hover:bg-primary/90 text-primary-foreground"
-          >
-            {saving ? (
-              <>
-                <Loader2 className="size-4 animate-spin" />
-                Saving...
-              </>
-            ) : (
-              'Save Configuration'
-            )}
-          </Button>
+
           <Button
             variant="outline"
             onClick={handleTestConnection}
