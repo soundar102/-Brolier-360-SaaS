@@ -1,5 +1,15 @@
 # Session History
 
+### [2026-07-09 12:55:00] Meta Tech Provider Q&A and Docker Setup
+**Request:** How to become a Tech Provider, n8n integration, Docker setup, and step-by-step guidance.
+**Actions Taken:**
+- Researched and explained the difference between Custom App verification and Tech Provider verification (Embedded Signup/OAuth).
+- Explained that using n8n for internal routing does not negatively affect Meta verification.
+- Ran background terminal commands to download, start, and eventually stop the `n8nio/n8n` Docker container.
+- Provided UI instructions for enabling "Virtual Machine Platform" and "Windows Subsystem for Linux" to fix Docker Desktop virtualization errors.
+- Created `meta_tech_provider_guide.md` outlining the architecture required to transition to a SaaS model.
+
+
 ### 2026-07-04 Session
 - **Environment Migration:** Successfully migrated the project context to `D:\Brolier 360`.
 - **Initialization of Governance:** Created/Updated `.agents` and `.core` documentation folders.
