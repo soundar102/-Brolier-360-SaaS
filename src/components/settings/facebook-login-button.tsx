@@ -76,7 +76,7 @@ export function FacebookLoginButton({ onTokenReceived, disabled = false }: Faceb
         setIsLoggingIn(false);
       },
       {
-        config_id: '', // Used for exact Embedded Signup configuration, but scopes work as fallback
+        config_id: process.env.NEXT_PUBLIC_META_CONFIG_ID || '', 
         scopes: 'whatsapp_business_management,whatsapp_business_messaging',
         extras: {
           feature: 'whatsapp_embedded_signup',
