@@ -79,12 +79,7 @@ export function FacebookLoginButton({ onTokenReceived, disabled = false }: Faceb
         config_id: process.env.NEXT_PUBLIC_META_CONFIG_ID || '', 
         response_type: 'code',
         override_default_response_type: true,
-        scopes: 'whatsapp_business_management,whatsapp_business_messaging',
-        extras: {
-          feature: 'whatsapp_embedded_signup',
-          version: 2,
-          sessionInfoVersion: '3',
-        },
+        scopes: 'whatsapp_business_management,whatsapp_business_messaging'
       }
     );
   };

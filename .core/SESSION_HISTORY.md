@@ -1,5 +1,13 @@
 # Session History
 
+### [2026-07-10 11:12:00] Fix Meta Embedded Signup (Code Exchange)
+**Request:** Debug "response_type=token is not supported in this flow" error during Meta Embedded Signup login.
+**Actions:**
+- Analyzed Meta Graph API docs: System User access tokens cannot be issued directly to the frontend.
+- Modified `facebook-login-button.tsx` to request an OAuth `code` instead of `token`.
+- Modified `whatsapp-config.tsx` to handle `code` passing to the backend.
+- Modified `/api/whatsapp/oauth/route.ts` to perform a Code Exchange (hitting `/oauth/access_token` with `code`) instead of `fb_exchange_token`.
+- Pushed the code changes to GitHub for Vercel deployment.
 ### [2026-07-10 10:43:00] Meta App Configurations & Embedded Signup Fixes
 **Request:** Debug Facebook Login errors ("App not active" and "JSSDK option is not toggled") and "This app isn't available" errors.
 **Actions Taken:**
