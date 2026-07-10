@@ -15,11 +15,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const { short_lived_token } = await request.json()
+    const { code } = await request.json()
 
-    if (!short_lived_token) {
+    if (!code) {
       return NextResponse.json(
-        { error: 'short_lived_token is required' },
+        { error: 'code is required' },
         { status: 400 }
       )
     }
@@ -35,9 +35,9 @@ export async function POST(request: Request) {
       )
     }
 
-    // 1. Exchange the short-lived token for a long-lived token via Meta Graph API
+    // 1. Exchange the code for a System User Access Token via Meta Graph API
     const exchangeResponse = await fetch(
-      `https://graph.facebook.com/v19.0/oauth/access_token?grant_type=fb_exchange_token&client_id=${appId}&client_secret=${appSecret}&fb_exchange_token=${short_lived_token}`,
+      `https://graph.facebook.com/v19.0/oauth/access_token?client_id=${appId}&client_secret=${appSecret}&code=${code}`,
       { method: 'GET' }
     )
     const exchangeData = await exchangeResponse.json()

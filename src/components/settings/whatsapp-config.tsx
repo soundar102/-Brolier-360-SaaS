@@ -183,13 +183,13 @@ export function WhatsAppConfig() {
     fetchConfig(accountId);
   }, [authLoading, profileLoading, user?.id, accountId, fetchConfig]);
 
-  async function handleOAuthToken(shortLivedToken: string) {
+  async function handleOAuthToken(code: string) {
     try {
       setSaving(true);
       const res = await fetch('/api/whatsapp/oauth', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ short_lived_token: shortLivedToken }),
+        body: JSON.stringify({ code: code }),
       });
       const data = await res.json();
       if (!res.ok) {

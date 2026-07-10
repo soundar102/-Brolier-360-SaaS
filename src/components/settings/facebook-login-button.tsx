@@ -68,15 +68,17 @@ export function FacebookLoginButton({ onTokenReceived, disabled = false }: Faceb
     window.FB.login(
       function (response: any) {
         if (response.authResponse) {
-          const { accessToken } = response.authResponse;
-          onTokenReceived(accessToken);
+          const { code } = response.authResponse;
+          onTokenReceived(code);
         } else {
-          toast.error('User cancelled login or did not fully authorize.');
+          setIsLoggingIn(false);
+          console.error('User cancelled login or did not fully authorize.');
         }
-        setIsLoggingIn(false);
       },
       {
         config_id: process.env.NEXT_PUBLIC_META_CONFIG_ID || '', 
+        response_type: 'code',
+        override_default_response_type: true,
         scopes: 'whatsapp_business_management,whatsapp_business_messaging',
         extras: {
           feature: 'whatsapp_embedded_signup',

@@ -1,5 +1,23 @@
 # Session History
 
+### [2026-07-10 10:43:00] Meta App Configurations & Embedded Signup Fixes
+**Request:** Debug Facebook Login errors ("App not active" and "JSSDK option is not toggled") and "This app isn't available" errors.
+**Actions Taken:**
+- Guided the user through correctly adding tester accounts via Meta App Roles to bypass Development Mode restrictions.
+- Configured "Facebook Login for Business" settings in the Meta Dashboard (Enabled JSSDK, added localhost/custom domains, and verified correct OAuth toggles).
+- Identified the root cause of the Embedded Signup scope rejection: Missing `config_id` during the `FB.login` call.
+- Updated `src/components/settings/facebook-login-button.tsx` to pull a valid Configuration ID from a new `NEXT_PUBLIC_META_CONFIG_ID` environment variable instead of passing an empty string.
+- Directed the user to create a Meta Configuration (to bundle the `whatsapp_business_management` and `whatsapp_business_messaging` permissions) and save its ID in `.env.local`.
+
+### [2026-07-09 16:41:00] Webhook Configuration & Env Cleanup
+**Request:** "update the sesssion file" / "what to enter in the here" (Webhook Setup)
+**Actions Taken:**
+- Fixed a UTF-16 corruption issue in `.env.local` that was blocking the Supabase CLI.
+- Successfully ran `npx supabase db push` to drop the deprecated `verify_token` column from the live database.
+- Generated a secure `META_WEBHOOK_VERIFY_TOKEN` and injected it into `.env.local`.
+- Committed and pushed all recent changes (Global Webhook SaaS migration) to GitHub so Vercel can deploy the latest code.
+- Guided the user through successful webhook verification in the Meta App Dashboard using the new global verify token.
+
 ### [2026-07-09 16:27:00] Removed Obsolete Webhook UI
 **Request:** "why is this still here ?" (Referring to Webhook Configuration in settings)
 **Actions Taken:**
